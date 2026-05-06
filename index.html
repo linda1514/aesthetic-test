@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>16 ARTINALITIES</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+         
+    /* 建议修改：将纸张白改为更柔和的灰调或米调 */
+            --paper-white: #becbde;   /* 柔和的冷灰，像高档画刊的纸张 */
+            --soft-blue: #4A69B5;
+            --paper-white: #F0F2F5;
+            --ink-black: #1a2a44;
+            --highlight: #002FA7;
+            --accent: #c6a052;
+            --gold-light: #e8d8b5;
+            --gradient-1: linear-gradient(135deg, #4A69B5 0%, #002FA7 100%);
+            --gradient-2: linear-gradient(45deg, #F0F2F5 0%, #ffffff 100%);
+            --gradient-accent: linear-gradient(135deg, #c6a052 0%, #e8d8b5 100%);
+        }
+
+        * { box-sizing: border-box; }
+        
+        body, html { 
+    margin: 0; padding: 0; 
+    overflow-x: hidden; /* 允许纵向滚动，禁止横向 */
+    background-color: var(--paper-white);
+    /* 增加一个非常淡的径向渐变，中心稍亮，四周稍暗，增加空间感 */
+    background-image: radial-gradient(circle at 50% 50%, #ffffff 0%, var(--paper-white) 100%);
+    color: var(--ink-black); 
+    font-family: 'Space Grotesk', sans-serif;
+    background-attachment: fixed;
+}
+        
+        #canvas-container { 
+            opacity: 0.3; /* 背景变浅，不干扰阅读 */
+}
+        #video-input { 
+            position: fixed; bottom: 20px; right: 20px; 
+            width: 160px; height: 120px; 
+            border: 2px solid var(--soft-blue);
+            z-index: 100; transform: scaleX(-1);
+            border-radius: 16px; opacity: 0.3;
+            box-shadow: 0 8px 32px rgba(74, 105, 181, 0.1);
+        }
+
+       #ui-layer {
+        display: none; /* 默认隐藏，点击 START 后再显示 */
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%); /* 绝对定位水平垂直居中 */
+    width: 90%;
+    max-width: 500px;
+    display: flex;
+    flex-direction: column;
+    align-items: center; /* 内部元素水平居中 */
+    justify-content: center; /* 内部元素垂直居中 */
+    z-index: 10;
+}
+
+        .header { 
+            display: flex; justify-content: space-between; 
+            border-bottom: 1px solid rgba(74, 105, 181, 0.1); 
+            padding-bottom: 20px; 
+            font-size: 0.7rem; letter-spacing: 3px; 
+            font-weight: bold; 
+            background: linear-gradient(90deg, transparent, rgba(74, 105, 181, 0.05), transparent);
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .content-box { 
+            flex-grow: 1; 
+            display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; 
+            text-align: center;
+            position: relative;
+        }
+
+        #question-tag { 
+            font-family: 'Noto Serif SC', serif; 
+            font-size: 0.9rem; 
+            letter-spacing: 4px; 
+            background: var(--gradient-accent);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            font-weight: 600;
+            padding: 8px 20px;
+            border-radius: 20px;
+            background-color: rgba(198, 160, 82, 0.1);
+            border: 1px solid rgba(198, 160, 82, 0.2);
+        }
+        
+       #question-text {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.4rem;
+    line-height: 1.6;
+    text-align: center;
+    margin-bottom: 50px; /* 从 40px 增加到 50px，拉开题目和选项的距离 */
+    color: var(--ink-black);
+}
+  /* 2. 增加选项方框之间的垂直间距 */
+.options-container { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 20px; /* 从 15px 增加到 20px，让选项之间更疏朗 */
+    width: 100%;
+    max-width: 450px;
+    margin: 0 auto;
+}
+/* 3. 增加选项内部的上下填充，让方框看起来更宽敞 */
+.option-card {
+    width: 100%;
+    background: rgba(74, 105, 181, 0.08);
+    padding: 25px 20px; /* 将上下内边距从 20px 增加到 25px */
+    border-radius: 12px;
+    border: 1px solid rgba(74, 105, 181, 0.1);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+    
+.option-card.selected {
+    background: #4A69B5; /* 变成深蓝色 */
+    color: white;        /* 文字变白 */
+    transform: scale(0.98); /* 伴随轻微按压缩小效果 */
+}
+
+        .option-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(74, 105, 181, 0.15);
+            border-color: rgba(74, 105, 181, 0.3);
+        }
+        
+        .option-card.highlight { 
+            background: rgba(74, 105, 181, 0.15); 
+            border-color: var(--highlight); 
+            transform: translateY(-5px); 
+            box-shadow: 0 15px 40px rgba(0, 47, 167, 0.2);
+            animation: pulse 2s infinite;
+        }
+        
+        .option-card.active-target { 
+            background: var(--gradient-1) !important; 
+            color: white !important; 
+            transform: scale(1.02);
+        }
+.option-btn {
+    padding: 15px 20px;
+    margin: 10px 0;
+    font-size: 0.9rem;
+    border-radius: 12px; /* 圆角更适合手机感 */
+    background: white;
+    border: 1px solid rgba(74, 105, 181, 0.2);
+    touch-action: manipulation; /* 优化点击延迟 */
+}
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 15px 40px rgba(0, 47, 167, 0.2); }
+            50% { box-shadow: 0 20px 50px rgba(0, 47, 167, 0.3); }
+        }
+
+        .progress-bar {
+            position: absolute; 
+            bottom: 0; left: 0; 
+            height: 4px;
+            background: var(--gradient-1);
+            width: 0%; 
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 0 0 12px 12px;
+        }
+        
+        .option-card.active-target .progress-bar { 
+            background: var(--gradient-accent);
+        }
+
+        #undo-overlay {
+            position: fixed; inset: 0; 
+            background: rgba(255,255,255,0.95);
+            z-index: 300; 
+            display: none; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            backdrop-filter: blur(20px); 
+            pointer-events: none;
+        }
+        
+        .undo-progress-svg { 
+            width: 160px; height: 160px; 
+            transform: rotate(-90deg); 
+            margin-bottom: 25px; 
+        }
+        
+        .undo-progress-bg { 
+            fill: none; 
+            stroke: rgba(74, 105, 181, 0.1); 
+            stroke-width: 6; 
+        }
+        
+        .undo-progress-fill { 
+            fill: none; 
+            stroke: var(--gradient-1); 
+            stroke-width: 6; 
+            stroke-dasharray: 502; 
+            stroke-dashoffset: 502; 
+            stroke-linecap: round; 
+            transition: stroke-dashoffset 0.1s linear; 
+        }
+
+        #gate { 
+            position: fixed; inset: 0; 
+            background: var(--gradient-2);
+            z-index: 1000; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            text-align: center; 
+            transition: transform 0.8s cubic-bezier(0.86, 0, 0.07, 1);
+            background: radial-gradient(circle at 30% 30%, rgba(74, 105, 181, 0.1) 0%, transparent 50%),
+                       radial-gradient(circle at 70% 70%, rgba(198, 160, 82, 0.1) 0%, transparent 50%),
+                       var(--gradient-2);
+        }
+        
+     #result-view {
+    display: none;
+    width: 100%;
+    height: 100vh;
+    padding: 20px 15px;
+    overflow-y: auto;
+    background: var(--paper-white);
+    -webkit-overflow-scrolling: touch; /* 丝滑滚动 */
+}
+
+.result-card {
+    background: white;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto 40px;
+    padding: 30px 20px;
+    box-shadow: 0 10px 40px rgba(26, 42, 68, 0.06), 0 2px 10px rgba(0, 0, 0, 0.02);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.8); /* 极细的亮边，模拟光泽 */
+    position: relative;
+}
+
+/* 新增：结果小卡片样式 */
+.res-info-card {
+    background: rgba(74, 105, 181, 0.03);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(74, 105, 181, 0.05);
+}
+
+.dim-item {
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px dashed rgba(74, 105, 181, 0.1);
+}
+
+.dim-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    </style>
+</head>
+<body>
+
+<div id="undo-overlay">
+    <svg class="undo-progress-svg" viewBox="0 0 168 168">
+        <circle class="undo-progress-bg" cx="84" cy="84" r="80"></circle>
+        <circle id="undo-circle-fill" class="undo-progress-fill" cx="84" cy="84" r="80"></circle>
+    </svg>
+    <div id="undo-text" style="font-weight:bold; letter-spacing:5px; color: var(--highlight);">正在回到上一题...</div>
+</div>
+
+<div id="gate">
+    <div style="text-align: center;">
+        <h1 style="font-family:'Noto Serif SC'; font-size:2.8rem; color:var(--highlight); margin-bottom:10px; letter-spacing:5px;">AESTHETIC TEST</h1>
+        <p style="letter-spacing: 5px; color:var(--soft-blue); margin-bottom: 50px; font-size: 0.9rem; opacity: 0.8;">16艺术审美风格测试</p>
+        
+        <button id="start-btn" onclick="startTest()" style="
+            background: var(--highlight);
+            color: white;
+            border: none;
+            padding: 18px 60px;
+            font-size: 1rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,47,167,0.2);
+            transition: all 0.3s ease;
+        ">START / 开始测试</button>
+    </div>
+</div>
+
+<div id="ui-layer">
+    <div class="header">
+        <span>AESTHETIC TEST</span>
+        <span id="progress-text">STEP 01/16</span>
+    </div>
+    <div class="content-box">
+        <span id="question-tag" style="font-family: 'Space Grotesk'; font-weight: bold; color: var(--highlight); letter-spacing: 1px;">
+    QUESTION 01
+</span>
+<div id="question-text"></div>
+        <div class="options-container" id="options-grid"></div>
+    </div>
+</div>
+
+<div id="result-view">
+    <div class="result-card">
+        <div id="res-code" style="position:absolute; top:20px; right:20px; font-size:0.7rem; opacity:0.4; letter-spacing:2px;"></div>
+        <div style="text-align: center; margin-bottom: 40px;">
+            <p id="res-declaration" style="font-style: italic; color: var(--accent); letter-spacing: 2px; margin-bottom: 10px;"></p>
+            <h2 id="res-name" style="font-family:'Noto Serif SC'; font-size: 3.2rem; margin: 0; color: var(--ink-black);"></h2>
+        </div>
+<div id="dimension-analysis" style="margin-top: 30px; padding: 20px; background: rgba(74, 105, 181, 0.03); border-radius: 8px;">
+    <h4 style="font-size: 0.7rem; color: var(--highlight); letter-spacing: 2px; margin-bottom: 15px; text-align: center;">DIMENSIONAL ANALYSIS / 维度分析</h4>
+    <div id="dims-container" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;">
+        </div>
+</div>        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 40px; border-top: 1px solid #eee; padding-top: 40px;">
+            <div>
+                <h4 style="font-size: 0.7rem; color: var(--highlight); letter-spacing: 2px; margin-bottom: 15px;">核心人格分析</h4>
+                <p id="res-desc-1" style="font-size: 0.9rem; line-height: 1.8; color: #555;"></p>
+            </div>
+            <div>
+                <h4 style="font-size: 0.7rem; color: var(--highlight); letter-spacing: 2px; margin-bottom: 15px;">典型生活图景</h4>
+                <p id="res-desc-2" style="font-size: 0.9rem; line-height: 1.8; color: #555;"></p>
+            </div>
+        </div>
+
+        <div style="margin-top: 40px; background: #f9fbff; padding: 30px; border-radius: 4px;">
+            <p style="font-size: 0.8rem; margin-bottom: 10px;"><b>代表艺术家/作品：</b> <span id="res-artist" style="color:#555"></span></p>
+            <p style="font-size: 0.8rem;"><b>最佳共鸣：</b> <a href="#" id="res-best-link" style="color:var(--highlight); text-decoration: none; cursor: pointer; border-bottom: 1px dotted var(--highlight);"></a> <span style="margin: 0 20px; color: #ccc;">|</span> <b>镜像对立：</b> <a href="#" id="res-worst-link" style="color:#999; text-decoration: none; cursor: pointer; border-bottom: 1px dotted #999;"></a></p>
+        </div>
+
+        <div style="text-align: center; margin-top: 50px;">
+            <button onclick="location.reload()" style="border: 1px solid #ccc; background:transparent; padding:12px 40px; cursor:pointer; color: #777; font-size: 0.7rem; letter-spacing: 2px;">RE-SAMPLE / 重新开始</button>
+        </div>
+    </div>
+</div>
+
+<div id="canvas-container"></div>
+
+<script>
+    // --- 原始题库数据 ---
+    const RAW_DATABASE = [
+        // 底色 (B)
+        { dim: "B", tag: "底色维度 B (古典性 ↔ 现代性)", q: "如果你要在城市里建一座巨大的雕像，你希望它：", 
+          opts: [{t: "象征永恒与理想，让几百年后的人依然能理解它", v: -2}, {t: "延续一种传统与历史感，让人感到庄严与稳定", v: -1}, {t: "表达当下时代的情绪与个人立场", v: 1}, {t: "故意挑战既有价值，让人感到震惊甚至不适", v: 2}] },
+        { dim: "B", tag: "底色维度 B (古典性 ↔ 现代性)", q: "你更容易被哪一种美打动？", 
+          opts: [{t: "结构严谨、比例完美的东西", v: -2}, {t: "带有古老仪式感与文化积淀的东西", v: -1}, {t: "鲜明、独特、充满个人表达的东西", v: 1}, {t: "不断变化、甚至带有反叛意味的东西", v: 2}] },
+        { dim: "B", tag: "底色维度 B (古典性 ↔ 现代性)", q: "如果你住进一间房子，你会更喜欢它：", 
+          opts: [{t: "有大理石或木质家具，整体精致而庄重", v: -2}, {t: "光线柔软、布置温柔，有传统住宅的温暖", v: -1}, {t: "展现明显的个人风格，十分独特", v: 1}, {t: "线条干净，装饰很少，前卫而极简", v: 2}] },
+        { dim: "B", tag: "底色维度 B (古典性 ↔ 现代性)", q: "面对一件艺术品，你更在意它：", 
+          opts: [{t: "是否体现了某种普世而永恒的美", v: -2}, {t: "是否忠于某种传统与文化脉络", v: -1}, {t: "是否说出了属于这个时代的东西", v: 1}, {t: "是否在表达对艺术的本质理解", v: 2}] },
+        // 质地 (T)
+        { dim: "T", tag: "质地维度 T (感性/具象 ↔ 理性/抽象)", q: "当你看一幅画时，你最先关注：", 
+          opts: [{t: "颜色、光线、人物表情与情绪", v: -2}, {t: "笔触、质感，以及画面中的真实细节", v: -1}, {t: "画面的结构、比例与排列方式", v: 1}, {t: "它的创作背景以及作者想表达的理念", v: 2}] },
+        { dim: "T", tag: "质地维度 T (感性/具象 ↔ 理性/抽象)", q: "如果让你自己创作，你更想：", 
+          opts: [{t: "画一个充满故事与情绪的人", v: -2}, {t: "描绘一个真实而具体的场景", v: -1}, {t: "创作一幅让人看懂故事的作品", v: 1}, {t: "创作一幅让人看不懂但觉得有意思的作品", v: 2}] },
+        { dim: "T", tag: "质地维度 T (感性/具象 ↔ 理性/抽象)", q: "下面哪种展览更吸引你？", 
+          opts: [{t: "满墙都是鲜艳的人像、风景与强烈情感", v: -2}, {t: "有许多精致细节，可以慢慢观察的作品", v: -1}, {t: "以空间、几何与秩序为主题的展览", v: 1}, {t: "有许多现代装置艺术，会引发你的思考", v: 2}] },
+        { dim: "T", tag: "质地维度 T (感性/具象 ↔ 理性/抽象)", q: "你对艺术品的一句最高评价更接近：", 
+          opts: [{t: "“它让我一下就感受到了情绪。”", v: -2}, {t: "“它像真的一样，我甚至能摸到它。”", v: -1}, {t: "“它的结构太巧妙了。”", v: 1}, {t: "“它几乎不是在表现东西，而是在表现一种思想。”", v: 2}] },
+        // 态度 (A)
+        { dim: "A", tag: "态度维度 A (装饰/融合 ↔ 解构/冲突)", q: "你更喜欢怎样的画面？", 
+          opts: [{t: "所有元素都彼此协调，完整而和谐", v: -2}, {t: "即使有变化，也仍然温柔而统一", v: -1}, {t: "有明显冲突，但仍然保持一种危险的平衡", v: 1}, {t: "混乱、撕裂、互相碰撞，但越不稳定越迷人", v: 2}] },
+        { dim: "A", tag: "态度维度 A (装饰/融合 ↔ 解构/冲突)", q: "在音乐、电影或设计里，你通常更欣赏：", 
+          opts: [{t: "流畅、自然、不突兀的整体感", v: -2}, {t: "细节丰富但仍然舒服耐看的风格", v: -1}, {t: "突然出现的反转与意外", v: 1}, {t: "不断打破期待、偏离大众审美的表达", v: 2}] },
+        { dim: "A", tag: "态度维度 A (装饰/融合 ↔ 解构/冲突)", q: "如果一个房间的布置非常整齐规律，你会：", 
+          opts: [{t: "很安心，觉得一切都恰到好处", v: -2}, {t: "喜欢它，但会加一点自己的小装饰", v: -1}, {t: "想故意放进一些不和谐元素，让它更特别", v: 1}, {t: "想彻底重新布置，让它变成一个另类的空间", v: 2}] },
+        { dim: "A", tag: "态度维度 A (装饰/融合 ↔ 解构/冲突)", q: "你认为好的艺术应该：", 
+          opts: [{t: "让人感到完整、和谐与被安放", v: -2}, {t: "在美感之中留下一点复杂和不确定", v: -1}, {t: "使人直面对问题与冲突", v: 1}, {t: "批判旧规则，甚至让人怀疑自己的信念", v: 2}] },
+        // 载体 (V)
+        { dim: "V", tag: "载体维度 V (自然/生命 ↔ 工业/精神)", q: "你更希望自己的世界看起来像：", 
+          opts: [{t: "被植物、河流、皮肤与呼吸包围", v: -2}, {t: "有自然元素，也有人类生活的温度", v: -1}, {t: "像未来城市，充满金属与霓虹光线", v: 1}, {t: "像一个纯粹的意识空间，只有思想在此漫游与碰撞", v: 2}] },
+        { dim: "V", tag: "载体维度 V (自然/生命 ↔ 工业/精神)", q: "如果要为你的一生立一座纪念碑，它应当由什么构成？", 
+          opts: [{t: "随四季开放和凋落的鲜花", v: -2}, {t: "由众人捡拾的碎石堆起的石堆", v: -1}, {t: "光滑通透的黑色大理石", v: 1}, {t: "我更在乎自己的精神能永存于数字网络中", v: 2}] },
+        { dim: "V", tag: "载体维度 V (自然/生命 ↔ 工业/精神)", q: "如果生命终结时可以进入一幅画作，你选择？", 
+          opts: [{t: "青山重重，与世隔绝的壮丽景色", v: -2}, {t: "一间堆满书籍与旧物的温馨画室", v: -1}, {t: "一辆高速行驶在光影中的未来列车", v: 1}, {t: "一片纯粹、无边无际的星云", v: 2}] },
+        { dim: "V", tag: "载体维度 V (自然/生命 ↔ 工业/精神)", q: "你更容易被哪一种场景吸引？", 
+          opts: [{t: "雨后的森林、人的侧脸、风吹动衣服", v: -2}, {t: "老街、旧房间、有人生活过的痕迹", v: -1}, {t: "夜晚的都市、高楼、霓虹灯牌", v: 1}, {t: "空白房间里的一束光、一个符号、一种绝对安静", v: 2}] }
+    ];
+
+    // 人格结果映射
+    const MATRIX_RESULTS = {
+        "CGFN": { name: "文艺复兴型", dec: "「你相信，美应该像星空一样永恒。」", d1: "你追求一种稳定、完整而理想的世界。你很少被“新奇”打动，你真正喜欢的，是那些经得起时间的东西：完美的比例、温柔的秩序、克制而高贵的情感。你在生活里通常有很强的审美标准。你喜欢有历史感的建筑、厚重的书、旧唱片、深色衣服和安静的人。你不一定外向，但别人会觉得你身上有一种很难被替代的气质。", d2: "你的生活会像一座安静的旧剧院。木头、书页、石膏与黄昏的光线构成你的世界。你会把日子过得很有仪式感，喜欢旧书店、古典音乐和慢慢相处的人。", artist: "列奥纳多·达·芬奇《蒙娜丽莎》；拉斐尔《雅典学院》", best: "CRFN 洛可可型", worst: "PRDM 概念艺术型" },
+        "CGFM": { name: "新古典主义型", dec: "「你不是在追求美，你在追求正确的美。」", d1: "你比起浪漫，更偏向秩序；比起情绪，更偏向克制。你相信一切都应该有自己的位置，而真正高级的东西，从来不是喧闹，而是精准。你往往会被那些庄严、干净、有结构感的东西吸引。你可能很擅长规划、整理和控制节奏，也很容易成为别人眼里“很靠谱”“很有品位”的人。", d2: "你的生活像一间秩序井然的房间。颜色永远克制，东西永远摆在正确的位置。你会喜欢清晨、计划、对称感，以及那些永远不会出错的人和事。", artist: "雅克-路易·大卫《荷拉斯兄弟之誓》；安格尔《大宫女》", best: "MCFM 构成主义型", worst: "MGDN 野兽派型" },
+        "CGDN": { name: "巴洛克型", dec: "「你不满足于美，你要让美燃烧起来。」", d1: "你喜欢强烈、戏剧化、带有压迫感和张力的东西。你很少真正喜欢“平淡”，因为你觉得真正动人的东西，一定带着一点危险、一点过量、一点失控。你可能会喜欢浓烈的颜色、华丽的灯光、盛大的情绪，也容易被复杂、矛盾、有故事感的人吸引。你身上有一种让人无法忽视的存在感。", d2: "你的生活会像一场永远没有谢幕的歌剧。浓烈的灯光、夸张的情绪、深色丝绒和盛大的夜晚包围着你。你会爱得很深，也会活得很用力。", artist: "卡拉瓦乔《圣马太的召唤》；贝尼尼《阿波罗与达芙妮》", best: "MGDN 表现主义型", worst: "PRFM 极简主义型" },
+        "CRFN": { name: "洛可可型", dec: "「你把世界变成了一场温柔而精致的游戏。」", d1: "你不喜欢过于沉重和严肃的东西。你偏爱轻盈、细腻、优雅的美感，希望生活里的一切都带着一点柔软、一点趣味、一点恰到好处的浪漫。你很会发现那些别人忽略的小美好：阳光落在桌布上的花纹、玻璃杯里的气泡、一个人说话时的眼神。别人会觉得你很有品味，也很会生活。", d2: "你的生活会像一场永远温柔的下午茶。花朵、香水、阳光和细小的浪漫填满每一天。你会把平凡的日子也过得像电影里的镜头。", artist: "让-奥诺雷·弗拉戈纳尔《秋千》；弗朗索瓦·布歇《蓬帕杜夫人像》", best: "CGFN 文艺复兴型", worst: "MRDM 未来主义型" },
+        "MGFN": { name: "印象派型", dec: "「你相信，美藏在光落下来的那一秒里。」", d1: "你对世界非常敏感。你喜欢那些转瞬即逝、无法重复的东西：傍晚的风、雨后的街道、一个人突然低头笑起来的瞬间。你可能不太喜欢过于僵硬和理性的表达，因为你觉得最真实的东西，往往是模糊、流动、无法被定义的。你会把生活过成一部慢电影。", d2: "你的生活会很轻，很慢，像窗边一直吹着风。你会追逐光线、季节、雨后的街道和所有无法被重复的瞬间，把日子过成一部温柔的电影。", artist: "克劳德·莫奈《日出·印象》；皮埃尔-奥古斯特·雷诺阿《煎饼磨坊的舞会》", best: "PGFM 超现实主义型", worst: "CGFM 新古典主义型" },
+        "MGDN": { name: "表现主义型", dec: "「你把心里最深的情绪，变成了世界的颜色。」", d1: "你不怕情绪，也不怕混乱。你很少把自己压抑成“正确”的样子，因为你更在意真实。你喜欢那些带着痛感、焦虑、欲望和生命力的东西。别人可能会觉得你有点极端，但你知道，你只是比很多人更诚实。你会被那些强烈、危险、孤独却真诚的人吸引。", d2: "你的生活不会平静，但会非常真实。你会把所有情绪都活得很彻底，喜欢深夜、音乐、暴雨和那些同样敏感、同样孤独的人。", artist: "爱德华·蒙克《呐喊》；埃贡·席勒《抱膝而坐的自画像》", best: "CGDN 巴洛克型", worst: "CGFM 新古典主义型" },
+    "MGDM": { name: "野兽派型", dec: "「你的人生不需要被解释，只需要被看见。」", d1: "你天生带着一种鲜艳、直接、自由的力量。你不太在乎别人怎么定义你，因为你更相信自己的感受。你讨厌平庸，也讨厌被束缚。你总会被最亮的颜色、最奇怪的组合、最张扬的人吸引。别人会觉得你很酷、很有个性，也很难被复制。", d2: "你的生活会像一盒被打翻的颜料。鲜艳、自由、混乱、好玩。你会永远忍不住选择最亮的颜色、最奇怪的搭配和最与众不同的人。", artist: "亨利·马蒂斯《舞蹈》；安德烈·德兰《查令十字桥》", best: "PGDM 波普艺术型", worst: "CGFM 新古典主义型" },
+    "MRFN": { name: "新艺术运动型", dec: "「你相信，最好的秩序，应该像植物一样自然生长。」", d1: "你介于感性与理性之间。你喜欢美，但你不满足于单纯的装饰；你喜欢结构，但你不愿它变得冰冷。你理想中的世界，是柔软与秩序同时存在。你很容易被那些流动的线条、有生命感的设计、带一点复古未来感的东西吸引。你像一棵会思考的植物，温柔，却有自己的形状。", d2: "你的生活像一座被植物慢慢覆盖的房子。藤蔓、拱门、木头和柔软的灯光围绕着你，你会让每一样东西都既温柔又有自己的形状。", artist: "阿尔丰斯·慕夏《黄道十二宫》；安东尼·高迪《圣家堂》", best: "CGFN 文艺复兴型", worst: "PRDM 概念艺术型" },
+    "MRDN": { name: "立体主义型", dec: "「你不满足于看见世界，你想把它重新拆开。」", d1: "你很擅长从别人没注意到的角度思考问题。你对复杂、矛盾、多重视角的东西有天然兴趣。你不太相信“唯一正确答案”，因为你知道，世界远比表面复杂。你会被奇怪的结构、断裂的叙事、不按顺序的电影和有点难懂的人吸引。别人可能觉得你冷，但真正了解你的人会知道，你只是思考得太深。", d2: "你的生活会像一间充满镜子和玻璃的房间。你总是在换角度看世界，也总能看见别人看不见的东西。你喜欢复杂，也享受复杂。", artist: "巴勃罗·毕加索《亚维农少女》；乔治·布拉克《葡萄牙人》", best: "MRDM 未来主义型", worst: "CRFN 洛可可型" },
+    "MRDM": { name: "未来主义型", dec: "「你不怀念过去，你只想冲向更远的地方。」", d1: "你崇尚速度、力量、锋利与变化。你不喜欢停留在同一个地方太久，因为你总觉得，下一个世界会更有意思。你会被金属、机器、城市灯光、摩天楼、赛博感、电子音乐吸引。你身上有一种不断向前、不断升级的能量。", d2: "你的生活永远在向前冲。霓虹灯、地铁、金属、速度和深夜的城市是你的背景音。你不喜欢停下，因为你相信下一站一定更精彩。", artist: "翁贝托·薄丘尼《空间中连续性的独特形式》；马里内蒂《未来主义宣言》", best: "MRDN 立体主义型", worst: "CRFN 洛可可型" },
+    "MRFM": { name: "至上主义型", dec: "「你追求的不是现实，而是比现实更纯粹的东西。」", d1: "你不太在意热闹、细节和表面的丰富。你真正着迷的，是一种被剥离之后仍然存在的核心：几何、秩序、空白、绝对。你很容易被极简、抽象、安静、孤独的东西吸引。你不一定喜欢说很多话，但你对世界有自己非常坚定的理解。", d2: "你的生活会非常安静。白色墙面、空旷房间、简单衣服和绝对的秩序。你不需要很多东西，因为你真正追求的，一直是最纯粹的部分。", artist: "卡济米尔·马列维奇《黑方块》；埃尔·利西茨基《以红楔打白军》", best: "PRFM 极简主义型", worst: "CGDN 巴洛克型" },
+    "MCFM": { name: "构成主义型", dec: "「你不是在欣赏世界，你在设计世界。」", d1: "你天生喜欢逻辑、效率和系统。你会不自觉地思考：这个东西为什么这样排列？有没有更好的方法？你觉得真正高级的美，不只是好看，而是有力量、有功能、有结构。你通常很会做计划，也很擅长把混乱整理成秩序。别人会觉得你很理智、很聪明，甚至有一点难以靠近。", d2: "你的生活会像一张精确设计过的蓝图。每一件东西都有意义，每一个空间都有效率。你会把混乱变成秩序，把灵感变成现实。", artist: "弗拉基米尔·塔特林《第三国际纪念塔》；罗琴科《纯红、纯黄、纯蓝》", best: "CGFM 新古典主义型", worst: "MGFN 印象派型" },
+    "PGFM": { name: "超现实主义型", dec: "「你活在现实里，但灵魂一直住在梦里。」", d1: "你很容易被那些模糊、奇异、带着一点不真实感的东西吸引。你相信潜意识，相信直觉，相信梦里那些无法解释的画面，其实比现实更接近真实。你喜欢神秘、暧昧、浪漫、不可言说的东西。别人会觉得你有点难懂，但也会觉得你身上有一种非常特别的吸引力。", d2: "你的生活像一场永远醒不过来的梦。月亮、镜子、潮湿的夜晚和奇怪的小物件构成你的世界。你会被神秘、暧昧和无法解释的东西吸引。", artist: "萨尔瓦多·达利《记忆的永恒》；雷内·马格利特《人类之子》", best: "MGFN 印象派型", worst: "MCFM 构成主义型" },
+    "PGDM": { name: "波普艺术型", dec: "「你知道世界很荒诞，所以你干脆把它变得更好玩。」", d1: "你天生就很会抓住别人注意力。你不害怕张扬，也不觉得“高级”一定要严肃。你觉得真正有趣的人，应该能一边讽刺世界，一边把它过得五颜六色。你喜欢流行文化、社交媒体、广告、潮流、亮色、反差和玩笑。别人会觉得你有趣、会玩、很会表达自己。", d2: "你的生活会像一条不断刷新的社交媒体时间线。颜色很亮，节奏很快，到处都是新鲜、好玩和戏剧性的东西。你永远不会无聊。", artist: "安迪·沃霍尔《玛丽莲·梦露》；罗伊·利希滕斯坦《看，米奇》", best: "MGDM 野兽派型", worst: "CGFN 文艺复兴型" },
+    "PRFM": { name: "极简主义型", dec: "「你相信，删掉一切之后，剩下的才是真正重要的。」", d1: "你不喜欢过度、复杂和喧闹。你喜欢安静、干净、有呼吸感的东西。你会觉得很多人努力展示的东西，其实都不重要。你追求的是一种被剥离之后的自由。别人可能会觉得你冷淡，但真正了解你的人知道，你只是把热爱藏得很深。", d2: "你的生活会很简单，但并不空。你会删掉一切多余的东西，只留下光、空气、白色床单和真正重要的人。", artist: "唐纳德·贾德《无题》；艾格尼丝·马丁《无题 #5》", best: "MRFM 至上主义型", worst: "CGDN 巴洛克型" },
+    "PRDM": { name: "概念艺术型", dec: "「你不只是看艺术，你在质问艺术为什么存在。」", d1: "你很少满足于“好不好看”这种问题。你更在意背后的意义、逻辑和规则。你喜欢那些会让人困惑、争论、甚至愤怒的东西，因为你觉得，真正重要的问题，从来不会让人舒服。你总是在怀疑、拆解、重新定义。别人可能觉得你有点难搞，但你知道，你只是拒绝接受那些看起来理了所当然的事情。", d2: "你的生活不会像别人期待的那样。你会住在一本书、一场展览或者一个问题里。你不喜欢被定义，你更喜欢不断推翻定义。", artist: "马塞尔·杜尚《泉》；约瑟夫·科苏斯《一把和三把椅子》", best: "MRDN 立体主义型", worst: "CGFN 文艺复兴型" }
+};
+
+    let shuffledDatabase = [];
+    let step = 0;
+    let scoresHistory = [];
+    let currentScores = { B: 0, V: 0, T: 0, A: 0 };
+    let cooldown = false;
+    let gestureTimers = { confirm: 0, undo: 0 };
+    const THRESHOLD = 1800; 
+// 必须添加这个洗牌工具函数
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function initDatabase() {
+    // 确保这行代码不会报错
+    shuffledDatabase = shuffle([...RAW_DATABASE]); 
+    shuffledDatabase.forEach(q => shuffle(q.opts));
+    
+    step = 0;
+    currentScores = { B: 0, V: 0, T: 0, A: 0 };
+}
+    // 打乱数组函数
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+   function initDatabase() {
+    // 1. 克隆原始数据库并打乱题目顺序
+    shuffledDatabase = shuffle([...RAW_DATABASE]);
+    
+    // 2. 打乱每一道题内部的选项顺序
+    shuffledDatabase.forEach(question => {
+        shuffle(question.opts);
+    });
+
+    step = 0;
+    currentScores = { B: 0, V: 0, T: 0, A: 0 };
+    scoresHistory = [];
+}
+
+
+    function startTest() {
+   initDatabase(); // 初始化题库
+    document.getElementById('gate').style.display = 'none'; // 隐藏封面
+    document.getElementById('ui-layer').style.display = 'block'; // 显示题目
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+    // 确保是从 shuffledDatabase 获取当前题目
+    const q = shuffledDatabase[step]; 
+    const questionNumber = String(step + 1).padStart(2, '0'); // 格式化为 01, 02...
+    document.getElementById('question-tag').innerText = `QUESTION ${questionNumber}`;
+    
+    // 更新题目内容
+    document.getElementById('question-text').innerText = q.q;
+    
+    // 更新顶部进度条文字 (如果还需要的话)
+    const progress = document.getElementById('progress-text');
+    if (progress) progress.innerText = `STEP ${questionNumber}/16`;
+
+    // 渲染选项逻辑保持不变...
+    const grid = document.getElementById('options-grid');
+    grid.innerHTML = '';
+    // ... 渲染选项的循环代码 ...
+
+    // 此时 q.opts 已经是被打乱过的了
+    q.opts.forEach((o, i) => {
+        const div = document.createElement('div');
+        div.className = 'option-card';
+        // 只显示文字，不显示数字标识
+        div.innerHTML = `<div style="font-size:1rem; text-align:center;">${o.t}</div>`;
+        
+        div.onclick = () => selectOption(div, o.v, q.dim);
+        grid.appendChild(div);
+    });
+}
+    function selectOption(element, value, dim) {
+    // 1. 立即添加变色类
+    element.classList.add('selected'); 
+    
+    // 2. 延迟一段时间再执行逻辑，给用户看变色的反馈
+    setTimeout(() => {
+        currentScores[dim] += value;
+        step++;
+        if (step < RAW_DATABASE.length) {
+            renderQuestion();
+        } else {
+            showResults();
+        }
+    }, 300); 
+}
+
+function triggerSelection(index) {
+    if (cooldown) return;
+    
+    const q = shuffledDatabase[step];
+    const selectedOpt = q.opts[index];
+    
+    // 记录当前分数快照以便回退
+    scoresHistory.push(JSON.stringify(currentScores));
+    
+    // 累加分数
+    currentScores[q.dim] += selectedOpt.v;
+    
+    // 推进题目
+    step++;
+    if (step < shuffledDatabase.length) {
+        renderQuestion();
+    } else {
+        showResults();
+    }
+}
+  function showResults() {
+    document.getElementById('ui-layer').style.display = 'none';
+    const resultView = document.getElementById('result-view');
+    resultView.style.display = 'block';
+
+    // 计算逻辑
+    let bCode;
+    if (currentScores.B <= -3) bCode = "C";
+    else if (currentScores.B <= 3) bCode = "M";
+    else bCode = "P";
+
+    const code = bCode + 
+                 (currentScores.V <= 0 ? "G" : "R") + 
+                 (currentScores.T <= 0 ? "F" : "D") + 
+                 (currentScores.A <= 0 ? "N" : "M");
+
+    const result = MATRIX_RESULTS[code] || MATRIX_RESULTS["CGFN"];
+
+    // 渲染结果
+    resultView.innerHTML = `
+        <div class="result-card">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <p style="color: var(--accent); font-size: 0.9rem; margin-bottom: 10px; letter-spacing: 1px;">${result.dec}</p>
+                <h2 style="font-family:'Noto Serif SC'; font-size: 2.2rem; color: var(--highlight); margin: 0;">${result.name}</h2>
+                <div style="font-family: 'Space Grotesk'; opacity: 0.3; font-size: 1.2rem; margin-top: 5px;">TYPE: ${code}</div>
+            </div>
+
+            <div class="res-info-card">
+                <h4 style="font-size: 0.8rem; color: var(--highlight); letter-spacing: 2px; margin-top:0; margin-bottom: 12px; border-left: 3px solid var(--highlight); padding-left: 10px;">核心人格分析</h4>
+                <p style="font-size: 0.95rem; line-height: 1.7; color: #444; margin: 0;">${result.d1}</p>
+            </div>
+
+            <div class="res-info-card">
+                <h4 style="font-size: 0.8rem; color: var(--highlight); letter-spacing: 2px; margin-top:0; margin-bottom: 12px; border-left: 3px solid var(--highlight); padding-left: 10px;">典型生活图景</h4>
+                <p style="font-size: 0.95rem; line-height: 1.7; color: #444; margin: 0;">${result.d2}</p>
+            </div>
+
+            <div class="res-info-card" style="background: #fff; border: 1px solid #eee;">
+                <h4 style="font-size: 0.75rem; color: #999; letter-spacing: 2px; text-align: center; margin-bottom: 20px;">DIMENSIONAL ANALYSIS / 维度细节</h4>
+                <div id="dims-mobile-list"></div>
+            </div>
+
+            <div style="padding: 15px; font-size: 0.85rem; line-height: 1.6; color: #666;">
+                <p><b>代表艺术：</b>${result.artist}</p>
+                <p><b>最佳共鸣：</b><span style="color: var(--highlight)">${result.best}</span></p>
+                <p><b>镜像对立：</b><span style="color: #999">${result.worst}</span></p>
+            </div>
+
+            <div style="text-align: center; margin-top: 30px;">
+                <button onclick="location.reload()" style="background: var(--ink-black); color: white; border: none; padding: 15px 40px; border-radius: 30px; font-size: 0.8rem; letter-spacing: 2px; width: 100%;">重新测试 RE-SAMPLE</button>
+            </div>
+        </div>
+    `;
+
+    // 填充维度细节
+    const list = document.getElementById('dims-mobile-list');
+    ['B', 'V', 'T', 'A'].forEach(d => {
+        const info = DIM_INFO[d];
+        const isLeft = currentScores[d] <= 0;
+        const item = document.createElement('div');
+        item.className = 'dim-item';
+        item.innerHTML = `
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                <span style="font-weight:bold; font-size:0.85rem;">${info.name}</span>
+                <span style="color:var(--highlight); font-weight:bold; font-size:0.85rem;">${isLeft ? info.left : info.right}</span>
+            </div>
+            <div style="font-size:0.8rem; color:#888; line-height:1.4;">${info.logic}</div>
+        `;
+        list.appendChild(item);
+    });
+
+    // --- 更新基础信息 ---
+    document.getElementById('res-code').innerText = `ID: ${code} | SCORE: B:${currentScores.B} V:${currentScores.V} T:${currentScores.T} A:${currentScores.A}`;
+    document.getElementById('res-name').innerHTML = `${result.name} <span style="font-size: 1.5rem; opacity: 0.6; font-family: 'Space Grotesk'; vertical-align: middle; margin-left: 10px;">${code}</span>`;
+    document.getElementById('res-declaration').innerText = result.dec;
+    document.getElementById('res-desc-1').innerText = result.d1;
+    document.getElementById('res-desc-2').innerText = result.d2;
+    document.getElementById('res-artist').innerText = result.artist;
+    
+    // 设置链接逻辑
+    const bestCode = result.best.split(' ')[0];
+    const worstCode = result.worst.split(' ')[0];
+    document.getElementById('res-best-link').innerText = result.best;
+    document.getElementById('res-worst-link').innerText = result.worst;
+    document.getElementById('res-best-link').onclick = function() { showPersonalityDetail(bestCode); };
+    document.getElementById('res-worst-link').onclick = function() { showPersonalityDetail(worstCode); };
+}
+    
+    // 显示人格详情函数
+    function showPersonalityDetail(code) {
+        const result = MATRIX_RESULTS[code];
+        if (!result) return;
+        
+        // 创建弹出层
+        const overlay = document.createElement('div');
+        overlay.style.cssText = `
+            position: fixed; inset: 0; background: rgba(0,0,0,0.8); 
+            z-index: 1000; display: flex; justify-content: center; align-items: center;
+            backdrop-filter: blur(10px);
+        `;
+        
+        // 创建详情卡片
+        const card = document.createElement('div');
+        card.style.cssText = `
+            background: white; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto;
+            padding: 40px; border-radius: 4px; position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        `;
+        
+        card.innerHTML = `
+            <div style="position: absolute; top: 20px; right: 20px; font-size:0.7rem; opacity:0.4; letter-spacing:2px;">${code}</div>
+            <button onclick="this.parentElement.parentElement.remove()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #999;">&times;</button>
+            
+            <div style="text-align: center; margin-bottom: 30px;">
+                <p style="font-style: italic; color: var(--accent); letter-spacing: 2px; margin-bottom: 10px;">${result.dec}</p>
+                <h2 style="font-family:'Noto Serif SC'; font-size: 2.5rem; margin: 0; color: var(--ink-black);">${result.name}</h2>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr; gap: 30px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 30px;">
+                <div>
+                    <h4 style="font-size: 0.7rem; color: var(--highlight); letter-spacing: 2px; margin-bottom: 15px;">核心人格分析</h4>
+                    <p style="font-size: 0.9rem; line-height: 1.8; color: #555;">${result.d1}</p>
+                </div>
+                <div>
+                    <h4 style="font-size: 0.7rem; color: var(--highlight); letter-spacing: 2px; margin-bottom: 15px;">典型生活图景</h4>
+                    <p style="font-size: 0.9rem; line-height: 1.8; color: #555;">${result.d2}</p>
+                </div>
+            </div>
+
+            <div style="margin-top: 30px; background: #f9fbff; padding: 20px; border-radius: 4px;">
+                <p style="font-size: 0.8rem; margin-bottom: 10px;"><b>代表艺术家/作品：</b> <span style="color:#555">${result.artist}</span></p>
+            </div>
+        `;
+        
+        overlay.appendChild(card);
+        document.body.appendChild(overlay);
+        
+        // 点击背景关闭
+        overlay.onclick = function(e) {
+            if (e.target === overlay) {
+                overlay.remove();
+            }
+        };
+    }
+// 1. 定义深度维度描述数据
+const DIM_INFO = {
+    B: { 
+        name: "底色 B (Background)", 
+        left: "古典性 (C)", right: "现代性 (M)/后现代性 (P)", 
+        logic: "考察你对“美”的时间尺度认知。是向往永恒、庄严、秩序井然的古典理想（C），还是追求当下、变动、甚至带有反叛色彩的现代情绪（M），亦或是热衷于模糊高雅与通俗的边界，在不确定性和文化拼贴中寻找一种先锋审美（P）。",
+        leftLabel: "Classical", rightLabel: "Modern"
+    },
+    
+    V: { 
+        name: "载体 V (Vehicle)", 
+        left: "自然 (G)", right: "工业 (R)", 
+        logic: "考察你审美的物质倾向。是偏好呼吸感、柔和曲线、带有生命温度的自然元素（G），还是偏好金属、光影、秩序感以及纯粹精神空间的工业/理性构造（R）。",
+        leftLabel: "Gardening", rightLabel: "Rational"
+    },
+    T: { 
+        name: "质地 T (Texture)", 
+        left: "感性 (F)", right: "理性 (D)", 
+        logic: "考察你对信息的处理方式。是先被故事、情绪和具体的细节所打动（F），还是更看重画面背后的结构、逻辑、几何比例以及纯粹的观念（D）。",
+        leftLabel: "Feeling", rightLabel: "Diagrammatic"
+    },
+    A: { 
+        name: "态度 A (Attitude)", 
+        left: "装饰 (N)", right: "解构 (M)", 
+        logic: "考察你对“平衡”的理解。是追求整体的协调、流畅与温润（N），还是欣赏那种撕裂感、实验性、不断打破既有规则的冲突美学（M）。",
+        leftLabel: "Nurturing", rightLabel: "Maverick"
+    }
+};
+
+</script>
+</body>
+</html>
